@@ -1,64 +1,71 @@
 # isoako - Multi-agent orchestration
 
-How we develop a mobile 3D RTS (Godot 4.7, GDScript) with one AI "lead" and several cheaper AI "workers".
-This repository describes the method only. It contains no game code.
+One AI **lead**, several cheaper AI **workers**, each in a private copy of the project.
+This is the method we use to develop a mobile 3D RTS (Godot 4.7), packaged as small scripts
+you can use on any project. No game code is included.
 
 *Türkçe özet aşağıda.*
 
-## Roles
+## Quick start
 
-| Role | Job |
-| --- | --- |
-| Owner | Sets the goal, decides product questions, is the only one who can approve irreversible actions |
-| Lead (Claude Code) | Splits work, writes briefs, audits results, runs tests on the live project, commits |
-| Workers (Codex CLI first, OpenCode as fallback) | One narrow task each, in a private copy of the project |
+Needs bash, tar, diff and a command-line coding agent. The default worker is the Codex CLI.
+
+```bash
+git clone https://github.com/akoglan3241-cmyk/isoako-multi-agent-orchestration
+cd isoako-multi-agent-orchestration
+
+# optional: a second agent used when the first one dies without a report
+export FALLBACK_CMD='opencode run -m <provider/model> "$1"'
+
+bash scripts/new-job.sh ~/my-project storage1 templates/topic.example.md
+bash scripts/watch.sh                                   # blocks until a job ends
+bash scripts/audit.sh ~/my-project jobs/storage1        # report + diff
+bash scripts/red-green.sh ~/my-project jobs/storage1 "npm test" tests/storage.test.js -- src/storage.js
+```
+
+Workers run code on your machine. Read the sandbox options of your agent before you start,
+and never give a worker a folder that contains secrets.
 
 ## The loop
 
-1. **Pick a narrow topic** ("villager job switching", "storage cap and overflow").
-2. **Copy the project** into a private folder per worker, so parallel tests never collide.
-3. **Write a cold-start brief**: goal, allowed files, forbidden files, time limit, required report.
-4. **Run 3-4 workers in parallel**; a watcher script reports each one as it ends.
-5. **Audit**: read the report and the diff. A report is a claim, not proof.
-6. **Prove on the live project**: the new test must fail before the fix and pass after it.
-7. **Run related tests, a compile audit and a smoke test**, update the progress log, commit.
-8. Refill the free slot.
+1. Pick one narrow topic.
+2. Copy the project for the worker, so parallel tests never collide.
+3. Brief it cold: goal, allowed and forbidden files, time limit, report format.
+4. Run 3-4 in parallel and refill a slot as soon as it ends.
+5. Audit the report and the diff. A report is a claim, not proof.
+6. Merge only if the test was red before the fix and green after it.
+7. Run the related tests and a smoke test, log it, commit.
 
 ## Rules that earned their place
 
-- **Red before green.** No fix is merged without a test that failed on the unchanged code.
-- **Real player paths only.** A bug that appears only when a test pokes internal fields is rejected.
-- **Never loosen a test.** If an expectation is stale, move the assertion to where the information lives now and keep the check count.
-- **Design is not a bug.** Behaviour that code comments or existing tests describe as intended stays.
-- **Headless honesty.** Render-only checks are listed as SKIPPED, never silently passed.
-- **One concern per commit**, explicit paths, no bulk staging.
-- **"Nothing found" is a good result.** Many topics end with no change.
-- **Say what was not verified** (no phone, no screenshots, a flaky run).
+- **Red before green.**
+- **Real user paths only.**
+- **Never loosen a test.**
+- **Design is not a bug.**
+- **"Nothing found" is a good result.**
+- **Say what was not verified.**
 - **Secrets never enter briefs, logs, commits or notes.**
 
-## A brief that works
+## What is inside
 
-```text
-TOPIC: <one topic only>
-ALLOWED / FORBIDDEN FILES: ...
-CHECK: drive shipped player actions; add one small test that FAILS on unchanged code
-FIX: smallest change; no balance changes; do not edit existing tests
-LIMIT: 45 minutes; run tests in the foreground
-REPORT.md: cause, change, result lines quoted verbatim, unresolved, NOT VERIFIED
-```
-
-## What went wrong along the way
-
-- Workers that stopped early produced reports with no result line. Treat as unverified.
-- Contradictory rules in a brief make a worker do nothing. Check the shared header against the task.
-- A fix can create a new gap elsewhere (making working villagers react to the alarm meant they then lost their job). Audit the neighbours.
-- A loaded machine causes timeouts and one-off red runs. Re-run and compare with the old code before blaming the change.
+| Path | Purpose |
+| --- | --- |
+| `scripts/new-job.sh` | copy the project, write the brief, start the worker |
+| `scripts/run-worker.sh` | primary worker with one fallback |
+| `scripts/watch.sh` | wait for the next finished job |
+| `scripts/audit.sh` | report and diff against the live project |
+| `scripts/red-green.sh` | prove a fix on a throwaway copy |
+| `scripts/godot-test.sh` | isolated headless Godot test that also fails on script errors |
+| `templates/` | worker rules, example topic, `AGENTS.md`, progress log row |
+| `docs/tools.md` | every tool we use, with links |
+| `docs/godot.md`, `docs/memory.md` | Godot traps and how context survives sessions |
+| `docs/audit-checklist.md`, `docs/case-studies.md` | how results are accepted or rejected |
 
 ## Türkçe özet
 
-Bir yönetici yapay zeka işi küçük parçalara böler; işçiler projenin ayrı kopyalarında paralel çalışır.
-Bir düzeltme ancak testi düzeltmeden önce kırmızı, sonra yeşil ise alınır. Testler gevşetilmez,
-tasarım kararları hata sayılmaz, doğrulanmayan şey "doğrulanmadı" diye yazılır.
+Bir yönetici yapay zeka işi küçük konulara böler; işçiler projenin ayrı kopyalarında paralel çalışır.
+`new-job.sh` işi başlatır, `watch.sh` biteni bildirir, `audit.sh` farkı gösterir,
+`red-green.sh` testin düzeltmesiz kırmızı, düzeltmeyle yeşil olduğunu kanıtlar.
 
 ## Related reading
 
