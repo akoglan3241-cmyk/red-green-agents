@@ -1,4 +1,6 @@
-# isoako - Multi-agent orchestration
+# red-green-agents
+
+**Multi-agent orchestration with proof: a fix is merged only if its test was red before and green after.** By isoako.
 
 One AI **lead**, several cheaper AI **workers**, each in a private copy of the project.
 This is the method we use to develop a mobile 3D RTS (Godot 4.7), packaged as small scripts
@@ -11,8 +13,8 @@ you can use on any project. No game code is included.
 Needs bash, tar, diff and a command-line coding agent. The default worker is the Codex CLI.
 
 ```bash
-git clone https://github.com/akoglan3241-cmyk/isoako-multi-agent-orchestration
-cd isoako-multi-agent-orchestration
+git clone https://github.com/akoglan3241-cmyk/red-green-agents
+cd red-green-agents
 
 # optional: a second agent used when the first one dies without a report
 export FALLBACK_CMD='opencode run -m <provider/model> "$1"'
