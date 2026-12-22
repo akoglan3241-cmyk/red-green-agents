@@ -10,7 +10,7 @@ you can use on any project. No game code is included.
 
 ## Quick start
 
-Needs bash, tar, diff and a command-line coding agent. The default worker is the Codex CLI.
+Needs bash, coreutils (sha256sum, timeout), tar, diff and a command-line coding agent. The default worker is the Codex CLI.
 
 ```bash
 git clone https://github.com/akoglan3241-cmyk/red-green-agents
@@ -21,8 +21,11 @@ export FALLBACK_CMD='opencode run -m <provider/model> "$1"'
 
 bash scripts/new-job.sh ~/my-project storage1 templates/topic.example.md
 bash scripts/watch.sh                                   # blocks until a job ends
-bash scripts/audit.sh ~/my-project jobs/storage1        # report + diff
+bash scripts/status.sh                                  # all jobs at a glance
+bash scripts/audit.sh ~/my-project jobs/storage1        # report, diff, red flags
+bash scripts/review.sh ~/my-project jobs/storage1       # second agent, sees only task + diff
 bash scripts/red-green.sh ~/my-project jobs/storage1 "npm test" tests/storage.test.js -- src/storage.js
+bash scripts/apply.sh ~/my-project jobs/storage1        # all or nothing
 ```
 
 Workers run code on your machine. Read the sandbox options of your agent before you start,
@@ -55,7 +58,12 @@ and never give a worker a folder that contains secrets.
 | `scripts/new-job.sh` | copy the project, write the brief, start the worker |
 | `scripts/run-worker.sh` | primary worker with one fallback |
 | `scripts/watch.sh` | wait for the next finished job |
-| `scripts/audit.sh` | report and diff against the live project |
+| `scripts/audit.sh` | diff plus red flags: out of scope, edited tests, deletions, secrets, no report |
+| `scripts/status.sh` | state, age and change count of every job |
+| `scripts/review.sh` | independent reviewer |
+| `scripts/apply.sh` | copy changes only if in scope and the live files did not move |
+| `tests/smoke.sh` | tests the toolkit itself with a fake worker (runs in CI) |
+| `docs/research.md` | related projects and what we borrowed |
 | `scripts/red-green.sh` | prove a fix on a throwaway copy |
 | `scripts/godot-test.sh` | isolated headless Godot test that also fails on script errors |
 | `templates/` | worker rules, example topic, `AGENTS.md`, progress log row |
